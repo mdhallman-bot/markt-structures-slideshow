@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Market Structures — Economics</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,400&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink:      #1A1714;
+  --ink2:     #5A524A;
+  --ink3:     #9A8F84;
+  --cream:    #F7F4EF;
+  --surface:  #FFFFFF;
+  --border:   #E2DDD4;
+  --green:    #2D6A4F;
+  --green-lt: #E8F5EE;
+  --amber:    #C17B2A;
+  --amber-lt: #FDF3E3;
+  --red:      #C0392B;
+  --red-lt:   #FDECEA;
+  --blue:     #1D5FA8;
+  --blue-lt:  #E8F0FB;
+}
+
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: #111;
+  font-family: 'DM Sans', sans-serif;
+}
+
+/* ── SLIDESHOW WRAPPER ── */
+#deck {
+  width: 100vw; height: 100vh;
+  position: relative;
+}
+
+.slide {
+  position: absolute; inset: 0;
+  display: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+.slide.active {
+  display: flex;
+  opacity: 1;
+}
+.slide.exiting {
+  display: flex;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ── NAV ── */
+#nav {
+  position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 1rem;
+  background: rgba(26,23,20,0.85);
+  backdrop-filter: blur(8px);
+  padding: 0.5rem 1.2rem; border-radius: 99px;
+  border: 1px solid rgba(255,255,255,0.1);
+  z-index: 999;
+}
+#nav button {
+  background: none; border: none; cursor: pointer;
+  color: rgba(255,255,255,0.7); font-size: 1.1rem;
+  padding: 0.2rem 0.5rem; border-radius: 4px;
+  transition: color 0.15s, background 0.15s;
+}
+#nav button:hover { color: #fff; background: rgba(255,255,255,0.1); }
+#slide-counter {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.8rem; color: rgba(255,255,255,0.5);
+  min-width: 60px; text-align: center; letter-spacing: 0.05em;
+}
+.dot-row { display: flex; gap: 0.35rem; align-items: center; }
+.dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: rgba(255,255,255,0.25);
+  transition: background 0.2s, transform 0.2s;
+  cursor: pointer;
+}
+.dot.active { background: #fff; transform: scale(1.3); }
+
+/* ── LAYOUT HELPERS ── */
+.slide-inner {
+  width: 100%; height: 100%;
+  display: flex;
+}
+.col-left {
+  display: flex; flex-direction: column;
+  justify-content: center;
+}
+.col-right {
+  flex: 1; display: flex; flex-direction: column;
+  justify-content: center; padding: 3.5rem 3rem 3.5rem 2.5rem;
+}
+
+/* eyebrow label */
+.eyebrow {
+  font-size: 0.65rem; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  margin-bottom: 0.6rem;
+}
+.slide-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 700; line-height: 1.15;
+}
+.slide-sub {
+  font-size: 1rem; line-height: 1.65;
+  margin-top: 0.6rem;
+}
+
+/* cards */
+.card {
+  background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; padding: 1.2rem 1.4rem;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+}
+.card-dark {
+  background: #242018; border: 1px solid #3A3530;
+  border-radius: 10px; padding: 1.2rem 1.4rem;
+}
+
+/* stat callout */
+.stat-num {
+  font-family: 'Fraunces', serif;
+  font-size: 2.8rem; font-weight: 700; line-height: 1;
+}
+.stat-label { font-size: 0.85rem; font-weight: 600; color: var(--ink); margin-top: 0.1rem; }
+.stat-sub { font-size: 0.75rem; color: var(--ink2); margin-top: 0.15rem; }
+
+/* char table rows */
+.char-row {
+  display: flex; align-items: center;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.82rem;
+}
+.char-row:nth-child(odd) { background: rgba(0,0,0,0.04); border-radius: 4px; }
+.char-key { font-weight: 700; width: 110px; flex-shrink: 0; }
+.char-val { color: var(--ink2); }
+.char-row-dark {
+  display: flex; align-items: center;
+  padding: 0.4rem 0.7rem; font-size: 0.8rem;
+}
+.char-row-dark:nth-child(odd) { background: rgba(255,255,255,0.04); border-radius: 4px; }
+
+/* ══════════════════════
+   SLIDE 1 — TITLE
+══════════════════════ */
+#s1 { background: var(--ink); }
+#s1 .slide-inner { align-items: stretch; }
+.s1-left {
+  width: 55%; padding: 4rem 3.5rem;
+  display: flex; flex-direction: column; justify-content: center;
+  border-right: 1px solid rgba(255,255,255,0.06);
+}
+.s1-right {
+  flex: 1; padding: 3rem 2.5rem;
+  display: flex; flex-direction: column; justify-content: center;
+  gap: 1rem;
+}
+.s1-accent { width: 3rem; height: 4px; background: var(--green); border-radius: 2px; margin-bottom: 1.4rem; }
+.s1-title {
+  font-family: 'Fraunces', serif;
+  font-size: clamp(3rem, 5vw, 4.5rem);
+  font-weight: 700; color: #fff; line-height: 1.05;
+}
+.s1-sub { font-size: 1.1rem; color: var(--ink3); margin-top: 1rem; line-height: 1.6; max-width: 380px; }
+.s1-tag {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--green);
+  margin-bottom: 1.2rem;
+}
+.s1-pill {
+  border-radius: 10px; padding: 1.1rem 1.4rem;
+  display: flex; align-items: center; gap: 0.9rem;
+}
+.s1-pill-icon { font-size: 1.6rem; }
+.s1-pill-label { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.s1-pill-name { font-family: 'Fraunces', serif; font-size: 1rem; font-weight: 700; color: #fff; }
+
+/* ══════════════════════
+   SLIDE 2 — HOOK
+══════════════════════ */
+#s2 { background: var(--cream); }
+#s2 .slide-inner { flex-direction: column; padding: 2.5rem 3.5rem 4.5rem; }
+.s2-header { margin-bottom: 1.5rem; }
+.s2-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; flex: 1; }
+.s2-card {
+  border-radius: 12px; overflow: hidden;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.1);
+  display: flex; flex-direction: column;
+}
+.s2-card-header {
+  padding: 0.9rem 1.4rem;
+  font-size: 0.95rem; font-weight: 700; color: #fff;
+  display: flex; align-items: center; gap: 0.6rem;
+}
+.s2-card-body { background: #fff; flex: 1; padding: 1.2rem 1.4rem; }
+.s2-point {
+  display: flex; align-items: baseline; gap: 0.5rem;
+  padding: 0.4rem 0; font-size: 0.88rem; color: var(--ink2);
+  border-bottom: 1px solid var(--border);
+}
+.s2-point:last-of-type { border-bottom: none; }
+.s2-arrow { color: var(--ink3); font-size: 0.75rem; flex-shrink: 0; }
+.s2-verdict {
+  margin-top: 0.9rem; padding: 0.55rem 0.9rem;
+  border-radius: 6px; font-size: 0.82rem; font-weight: 700;
+  text-align: center; letter-spacing: 0.04em;
+}
+.s2-footer {
+  margin-top: 1.2rem; text-align: center;
+  font-size: 0.82rem; color: var(--ink3); font-style: italic;
+}
+
+/* ══════════════════════
+   SLIDE 3 — 4 CHARS
+══════════════════════ */
+#s3 { background: var(--ink); }
+#s3 .slide-inner { flex-direction: column; padding: 2.5rem 3.5rem 4.5rem; }
+.s3-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; flex: 1; margin-top: 1.2rem; }
+.s3-card {
+  background: #242018; border: 1px solid #3A3530;
+  border-radius: 10px; padding: 1.4rem 1.5rem;
+  border-left: 4px solid transparent;
+  display: flex; flex-direction: column; gap: 0.4rem;
+}
+.s3-num {
+  font-family: 'Fraunces', serif;
+  font-size: 1.8rem; font-weight: 700; line-height: 1;
+}
+.s3-char-title { font-size: 0.95rem; font-weight: 700; color: #fff; }
+.s3-char-body { font-size: 0.82rem; color: #B0A898; line-height: 1.55; }
+.s3-example { font-size: 0.75rem; color: var(--ink3); font-style: italic; margin-top: 0.2rem; }
+
+/* ══════════════════════
+   SLIDES 4-7 — STRUCTURE SLIDES
+══════════════════════ */
+.struct-slide .slide-inner { align-items: stretch; }
+.struct-left {
+  width: 30%; padding: 2.5rem 1.8rem;
+  display: flex; flex-direction: column;
+  justify-content: flex-start;
+}
+.struct-right {
+  flex: 1; background: var(--cream);
+  padding: 2.5rem 2.8rem 4.5rem;
+  display: flex; flex-direction: column;
+  overflow-y: auto;
+}
+.struct-emoji { font-size: 3rem; margin-bottom: 0.8rem; }
+.struct-name {
+  font-family: 'Fraunces', serif;
+  font-size: 1.9rem; font-weight: 700;
+  color: #fff; line-height: 1.15; margin-bottom: 0.7rem;
+}
+.struct-anchor {
+  font-size: 0.75rem; color: rgba(255,255,255,0.5);
+  line-height: 1.55; margin-bottom: 1.4rem;
+}
+.struct-table { margin-top: auto; }
+.struct-row {
+  display: flex; align-items: center;
+  padding: 0.35rem 0.5rem; font-size: 0.76rem; border-radius: 4px;
+}
+.struct-row:nth-child(odd) { background: rgba(255,255,255,0.07); }
+.struct-key { width: 90px; flex-shrink: 0; font-weight: 700; opacity: 0.7; font-size: 0.7rem; letter-spacing: 0.04em; text-transform: uppercase; }
+.struct-val { color: rgba(255,255,255,0.9); font-size: 0.78rem; }
+.content-cards { display: flex; flex-direction: column; gap: 1rem; }
+.content-card {
+  background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; padding: 1.1rem 1.3rem;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+}
+.content-card h3 {
+  font-family: 'Fraunces', serif;
+  font-size: 0.95rem; font-weight: 700;
+  color: var(--ink); margin-bottom: 0.5rem;
+}
+.content-card p { font-size: 0.82rem; color: var(--ink2); line-height: 1.6; }
+.stat-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.9rem; margin-bottom: 1rem; }
+.stat-box {
+  background: #fff; border: 1px solid var(--border);
+  border-radius: 10px; padding: 1rem 1.1rem;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+}
+
+/* ══════════════════════
+   SLIDE 8 — COMPARISON
+══════════════════════ */
+#s8 { background: var(--ink); }
+#s8 .slide-inner { flex-direction: column; padding: 2.5rem 3rem 4.5rem; }
+.comp-table-wrap { margin-top: 1.2rem; flex: 1; overflow: hidden; }
+.comp-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.comp-table th {
+  padding: 0.6rem 0.8rem; text-align: center;
+  font-weight: 700; font-size: 0.75rem;
+  letter-spacing: 0.05em; text-transform: uppercase;
+  color: #fff;
+}
+.comp-table th:first-child { text-align: left; color: var(--ink3); }
+.comp-table td {
+  padding: 0.55rem 0.8rem; text-align: center;
+  color: #C8C0B8; font-size: 0.78rem;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+.comp-table td:first-child {
+  text-align: left; font-weight: 700;
+  color: rgba(255,255,255,0.5);
+  font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.comp-table tr:hover td { background: rgba(255,255,255,0.03); }
+.comp-footer {
+  margin-top: 1rem; text-align: center;
+  font-size: 0.8rem; color: var(--ink3); font-style: italic;
+}
+
+/* ══════════════════════
+   SLIDE 9 — WHO BENEFITS
+══════════════════════ */
+#s9 { background: var(--cream); }
+#s9 .slide-inner { align-items: stretch; }
+.s9-left {
+  width: 52%; padding: 2.5rem 2.5rem 4.5rem;
+  display: flex; flex-direction: column;
+  border-right: 1px solid var(--border);
+}
+.s9-right {
+  flex: 1; padding: 2.5rem 2.5rem 4.5rem;
+  display: flex; flex-direction: column; gap: 0.9rem;
+  justify-content: center;
+}
+.verdict-card {
+  border-radius: 10px; padding: 1rem 1.2rem;
+  border-left: 5px solid transparent;
+  box-shadow: 0 3px 10px rgba(0,0,0,0.07);
+}
+.verdict-title { font-size: 0.9rem; font-weight: 700; margin-bottom: 0.3rem; }
+.verdict-body { font-size: 0.78rem; color: var(--ink2); line-height: 1.5; }
+
+/* ══════════════════════
+   SLIDE 11 — CONSUMER BENEFITS
+══════════════════════ */
+.s11-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 1rem; flex: 1; margin-top: 1rem;
+}
+.s11-card {
+  border-radius: 12px; overflow: hidden;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+  display: flex; flex-direction: column;
+}
+.s11-card-header {
+  padding: 0.8rem 1.2rem;
+  font-size: 0.88rem; font-weight: 700; color: #fff;
+  display: flex; align-items: center; gap: 0.5rem;
+}
+.s11-card-body {
+  background: #fff; flex: 1; padding: 0.9rem 1.2rem;
+  display: flex; flex-direction: column; gap: 0.45rem;
+}
+.s11-benefit {
+  display: flex; align-items: baseline; gap: 0.5rem;
+  font-size: 0.82rem; color: var(--ink2);
+  padding: 0.3rem 0; border-bottom: 1px solid var(--border);
+  line-height: 1.45;
+}
+.s11-benefit:last-child { border-bottom: none; }
+.s11-benefit-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  flex-shrink: 0; margin-top: 0.3rem;
+}
+.s11-example {
+  font-size: 0.72rem; color: var(--ink3); font-style: italic;
+  margin-top: 0.25rem; padding-top: 0.4rem;
+  border-top: 1px dashed var(--border);
+}
+
+/* ══════════════════════
+   QUIZ SLIDES
+══════════════════════ */
+.quiz-slide { background: var(--ink); }
+.quiz-slide .slide-inner {
+  flex-direction: column;
+  align-items: center; justify-content: center;
+  padding: 2.5rem 3.5rem 5rem;
+  text-align: center;
+}
+.quiz-badge {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 99px; padding: 0.3rem 1rem;
+  font-size: 0.7rem; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--ink3); margin-bottom: 1.5rem;
+}
+.quiz-q-num {
+  font-family: 'Fraunces', serif;
+  font-size: 5rem; font-weight: 700; line-height: 1;
+  color: rgba(255,255,255,0.06);
+  position: absolute; top: 1.5rem; right: 2.5rem;
+}
+.quiz-question {
+  font-family: 'Fraunces', serif;
+  font-size: clamp(1.3rem, 2.5vw, 2rem);
+  font-weight: 700; color: #fff;
+  line-height: 1.35; max-width: 780px;
+  margin-bottom: 2rem;
+}
+.quiz-options {
+  display: flex; flex-wrap: wrap; justify-content: center;
+  gap: 0.75rem; max-width: 800px; margin-bottom: 2rem;
+}
+.quiz-opt {
+  padding: 0.65rem 1.4rem; border-radius: 8px;
+  border: 1.5px solid rgba(255,255,255,0.15);
+  background: rgba(255,255,255,0.05);
+  font-size: 0.88rem; color: rgba(255,255,255,0.8);
+  cursor: default; transition: all 0.3s;
+  font-family: 'DM Sans', sans-serif;
+}
+.quiz-opt.correct {
+  border-color: var(--green);
+  background: var(--green);
+  color: #fff; font-weight: 700;
+  transform: scale(1.05);
+  box-shadow: 0 4px 20px rgba(45,106,79,0.4);
+}
+.quiz-reveal-btn {
+  padding: 0.75rem 2rem; border-radius: 8px;
+  background: var(--green); color: #fff;
+  border: none; cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.9rem; font-weight: 700;
+  transition: all 0.2s; letter-spacing: 0.03em;
+}
+.quiz-reveal-btn:hover { background: #235a42; transform: translateY(-1px); }
+.quiz-reveal-btn:disabled {
+  background: rgba(255,255,255,0.08);
+  color: var(--ink3); cursor: default; transform: none;
+}
+.quiz-explanation {
+  max-width: 700px; margin-top: 1rem;
+  font-size: 0.85rem; color: rgba(255,255,255,0.55);
+  line-height: 1.6; opacity: 0;
+  transition: opacity 0.4s ease 0.2s;
+}
+.quiz-explanation.visible { opacity: 1; }
+#s10 { background: var(--ink); }
+#s10 .slide-inner { flex-direction: column; align-items: stretch; }
+.s10-header {
+  background: var(--green); padding: 1.2rem 3rem;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.s10-header-title { font-family: 'Fraunces', serif; font-size: 1.6rem; font-weight: 700; color: #fff; }
+.s10-header-sub { font-size: 0.85rem; color: rgba(255,255,255,0.75); }
+.s10-body { flex: 1; padding: 2rem 3rem 4.5rem; display: flex; flex-direction: column; }
+.s10-steps {
+  display: grid; grid-template-columns: repeat(5,1fr);
+  gap: 1rem; flex: 1; align-items: stretch;
+}
+.s10-step {
+  background: #242018; border: 1px solid #3A3530;
+  border-radius: 10px; padding: 1.2rem 1.1rem;
+  display: flex; flex-direction: column; gap: 0.5rem;
+}
+.s10-num {
+  font-family: 'Fraunces', serif;
+  font-size: 2rem; font-weight: 700;
+  line-height: 1;
+}
+.s10-step-title { font-size: 0.88rem; font-weight: 700; color: #fff; }
+.s10-step-body { font-size: 0.75rem; color: #B0A898; line-height: 1.5; flex: 1; }
+.s10-footer {
+  margin-top: 1.2rem; text-align: center;
+  padding: 0.6rem 1rem; background: rgba(255,255,255,0.05);
+  border-radius: 8px; font-size: 0.8rem; color: var(--ink3);
+}
+</style>
+</head>
+<body>
+
+<div id="deck">
+
+<!-- ══ SLIDE 1 — TITLE ══ -->
+<div class="slide active" id="s1">
+  <div class="slide-inner">
+    <div class="s1-left">
+      <div class="s1-tag">
+        <span style="display:inline-block;width:20px;height:3px;background:var(--green);border-radius:2px;"></span>
+        Economics
+      </div>
+      <div class="s1-title">Market<br>Structures</div>
+      <div class="s1-sub">How competition shapes every business decision — from wheat farms to water utilities.</div>
+    </div>
+    <div class="s1-right">
+      <div class="s1-pill" style="background:#1E2E26;">
+        <div class="s1-pill-icon">🌾</div>
+        <div>
+          <div class="s1-pill-label" style="color:var(--green);">Perfect Competition</div>
+          <div class="s1-pill-name">Wheat Farm</div>
+        </div>
+      </div>
+      <div class="s1-pill" style="background:#2E2212;">
+        <div class="s1-pill-icon">🌮</div>
+        <div>
+          <div class="s1-pill-label" style="color:var(--amber);">Monopolistic Competition</div>
+          <div class="s1-pill-name">Cruz's Tacos</div>
+        </div>
+      </div>
+      <div class="s1-pill" style="background:#111E30;">
+        <div class="s1-pill-icon">✈️</div>
+        <div>
+          <div class="s1-pill-label" style="color:var(--blue);">Oligopoly</div>
+          <div class="s1-pill-name">SkyBridge Airlines</div>
+        </div>
+      </div>
+      <div class="s1-pill" style="background:#2E1210;">
+        <div class="s1-pill-icon">💧</div>
+        <div>
+          <div class="s1-pill-label" style="color:var(--red);">Monopoly</div>
+          <div class="s1-pill-name">ClearFlow Water Co.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 2 — HOOK ══ -->
+<div class="slide" id="s2">
+  <div class="slide-inner">
+    <div class="s2-header">
+      <div class="eyebrow" style="color:var(--green);">The Hook</div>
+      <div class="slide-title" style="font-size:clamp(1.6rem,2.8vw,2.4rem);color:var(--ink);">Two Businesses. Completely Different Worlds.</div>
+    </div>
+    <div class="s2-grid">
+      <div class="s2-card">
+        <div class="s2-card-header" style="background:var(--green);">
+          <span>🌾</span> Wheat Farmer — Kansas
+        </div>
+        <div class="s2-card-body">
+          <div class="s2-point"><span class="s2-arrow">→</span> 50,000+ identical competitors</div>
+          <div class="s2-point"><span class="s2-arrow">→</span> Price is set by the commodity market</div>
+          <div class="s2-point"><span class="s2-arrow">→</span> Charge $0.01 more → every buyer goes elsewhere</div>
+          <div class="s2-point"><span class="s2-arrow">→</span> Charge less → lose money for no reason</div>
+          <div class="s2-verdict" style="background:var(--green-lt);color:var(--green);">
+            You are a PRICE TAKER
+          </div>
+        </div>
+      </div>
+      <div class="s2-card">
+        <div class="s2-card-header" style="background:var(--red);">
+          <span>💊</span> Pharmaceutical Monopolist
+        </div>
+        <div class="s2-card-body">
+          <div class="s2-point"><span class="s2-arrow">→</span> Patent = zero legal competition</div>
+          <div class="s2-point"><span class="s2-arrow">→</span> You set the price</div>
+          <div class="s2-point"><span class="s2-arrow">→</span> Customers have no alternative</div>
+          <div class="s2-point"><span class="s2-arrow">→</span> If people need it to survive, they pay</div>
+          <div class="s2-verdict" style="background:var(--red-lt);color:var(--red);">
+            You are a PRICE MAKER
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="s2-footer">Both are legal U.S. businesses — but they operate in completely different market structures, with completely different power.</div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 3 — 4 CHARACTERISTICS ══ -->
+<div class="slide" id="s3">
+  <div class="slide-inner">
+    <div>
+      <div class="eyebrow" style="color:var(--green);">The Framework</div>
+      <div class="slide-title" style="font-size:clamp(1.6rem,2.8vw,2.4rem);color:#fff;">The 4 Key Characteristics</div>
+      <div class="slide-sub" style="color:var(--ink3);font-size:0.88rem;">Every market structure can be analyzed using the same four lenses. Learn these — they're your framework for the entire unit.</div>
+    </div>
+    <div class="s3-grid">
+      <div class="s3-card" style="border-left-color:var(--green);">
+        <div class="s3-num" style="color:var(--green);">01</div>
+        <div class="s3-char-title">Number of Sellers</div>
+        <div class="s3-char-body">Is there one firm, a few, or thousands? The more sellers, the less power any individual firm holds.</div>
+        <div class="s3-example">Example: 50,000 corn farmers vs. one local electric utility</div>
+      </div>
+      <div class="s3-card" style="border-left-color:var(--amber);">
+        <div class="s3-num" style="color:var(--amber);">02</div>
+        <div class="s3-char-title">Product Type</div>
+        <div class="s3-char-body">Are all products identical (homogeneous) or different (differentiated)? Differentiation creates pricing power and brand loyalty.</div>
+        <div class="s3-example">Example: Wheat (identical) vs. smartphones (differentiated)</div>
+      </div>
+      <div class="s3-card" style="border-left-color:var(--blue);">
+        <div class="s3-num" style="color:var(--blue);">03</div>
+        <div class="s3-char-title">Barriers to Entry</div>
+        <div class="s3-char-body">How hard is it for a new competitor to enter? Low barriers invite competition; high barriers protect incumbents.</div>
+        <div class="s3-example">Example: Opening a lemonade stand (easy) vs. launching an airline (extremely hard)</div>
+      </div>
+      <div class="s3-card" style="border-left-color:var(--red);">
+        <div class="s3-num" style="color:var(--red);">04</div>
+        <div class="s3-char-title">Price Control</div>
+        <div class="s3-char-body">Does the firm accept the market price (price taker) or set its own price (price maker)? This often determines profit potential.</div>
+        <div class="s3-example">Example: Commodity farmer (taker) vs. patented drug company (maker)</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 4 — PERFECT COMPETITION ══ -->
+<div class="slide struct-slide" id="s4">
+  <div class="slide-inner">
+    <div class="struct-left" style="background:var(--green);">
+      <div class="struct-emoji">🌾</div>
+      <div class="eyebrow" style="color:rgba(255,255,255,0.6);">Structure 1 of 4</div>
+      <div class="struct-name">Perfect Competition</div>
+      <div class="struct-anchor">Real-world anchors:<br>Wheat, corn, soybeans — commodity markets traded on exchanges like the Chicago Mercantile Exchange.</div>
+      <div class="struct-table">
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Sellers</div><div class="struct-val">Many (thousands)</div></div>
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Product</div><div class="struct-val">Identical (homogeneous)</div></div>
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Barriers</div><div class="struct-val">None / very low</div></div>
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Price</div><div class="struct-val">TAKER — zero control</div></div>
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Long-run</div><div class="struct-val">Zero economic profit</div></div>
+      </div>
+    </div>
+    <div class="struct-right">
+      <div class="eyebrow" style="color:var(--green);">Perfect Competition</div>
+      <div class="slide-title" style="font-size:1.5rem;color:var(--ink);margin-bottom:1.2rem;">The Numbers</div>
+      <div class="stat-row">
+        <div class="stat-box">
+          <div class="stat-num" style="color:var(--green);">50K+</div>
+          <div class="stat-label">wheat farms in the U.S.</div>
+          <div class="stat-sub">No single farm influences price</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" style="color:var(--green);">+30%</div>
+          <div class="stat-label">wheat price — one day</div>
+          <div class="stat-sub">Russia invaded Ukraine, Feb 2022</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" style="color:var(--green);">$0</div>
+          <div class="stat-label">long-run economic profit</div>
+          <div class="stat-sub">Market always self-corrects</div>
+        </div>
+      </div>
+      <div class="content-cards">
+        <div class="content-card">
+          <h3>Why Zero Profit in the Long Run?</h3>
+          <p>If wheat farmers are earning good profits, new farmers enter the market — increasing supply and pushing the price down until profits disappear. If they're losing money, farmers exit — reducing supply and pushing price back up. The market always self-corrects toward zero economic profit.</p>
+        </div>
+        <div class="content-card">
+          <h3>💡 Key Insight</h3>
+          <p>A price taker cannot charge even one cent above market price. Buyers have thousands of identical alternatives. Your only competitive advantage is being the most <em>efficient</em> producer — lowering your costs, not raising your price.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 5 — MONOPOLISTIC COMPETITION ══ -->
+<div class="slide struct-slide" id="s5">
+  <div class="slide-inner">
+    <div class="struct-left" style="background:var(--amber);">
+      <div class="struct-emoji">🌮</div>
+      <div class="eyebrow" style="color:rgba(255,255,255,0.6);">Structure 2 of 4</div>
+      <div class="struct-name">Monopolistic Competition</div>
+      <div class="struct-anchor">Real-world anchors:<br>Restaurants, hair salons, coffee shops, clothing boutiques — many sellers, each slightly different.</div>
+      <div class="struct-table">
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Sellers</div><div class="struct-val">Many</div></div>
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Product</div><div class="struct-val">Differentiated</div></div>
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Barriers</div><div class="struct-val">Low</div></div>
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Price</div><div class="struct-val">Some control</div></div>
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Long-run</div><div class="struct-val">Zero economic profit</div></div>
+      </div>
+    </div>
+    <div class="struct-right">
+      <div class="eyebrow" style="color:var(--amber);">Monopolistic Competition</div>
+      <div class="slide-title" style="font-size:1.5rem;color:var(--ink);margin-bottom:1.2rem;">What Makes It Different</div>
+      <div class="content-cards">
+        <div class="content-card">
+          <h3>Product Differentiation</h3>
+          <p>Cruz's Tacos has a secret green salsa, a loyal following, and a vibe. The restaurant next door sells tacos too — but not <em>these</em> tacos. That difference creates a small amount of pricing power and customer loyalty.</p>
+        </div>
+        <div class="content-card">
+          <h3>Non-Price Competition</h3>
+          <p>Firms compete through branding, atmosphere, loyalty apps, social media, and quality — not by slashing prices. The goal: make customers feel your version is worth more, or simply irreplaceable.</p>
+        </div>
+        <div class="content-card">
+          <h3>💡 Did You Know?</h3>
+          <p>McDonald's spends over <strong>$800 million per year on advertising</strong> — not on price cuts. What they sell is consistency: the same taste, same packaging, same experience in every city. That <em>is</em> the differentiation.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 6 — OLIGOPOLY ══ -->
+<div class="slide struct-slide" id="s6">
+  <div class="slide-inner">
+    <div class="struct-left" style="background:var(--blue);">
+      <div class="struct-emoji">✈️</div>
+      <div class="eyebrow" style="color:rgba(255,255,255,0.6);">Structure 3 of 4</div>
+      <div class="struct-name">Oligopoly</div>
+      <div class="struct-anchor">Real-world anchors:<br>Airlines, wireless carriers, auto manufacturers, streaming services, breakfast cereal brands.</div>
+      <div class="struct-table">
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Sellers</div><div class="struct-val">Few (2–10)</div></div>
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Product</div><div class="struct-val">Both possible</div></div>
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Barriers</div><div class="struct-val">High</div></div>
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Price</div><div class="struct-val">Significant control</div></div>
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Key feature</div><div class="struct-val">Interdependence</div></div>
+      </div>
+    </div>
+    <div class="struct-right">
+      <div class="eyebrow" style="color:var(--blue);">Oligopoly</div>
+      <div class="slide-title" style="font-size:1.5rem;color:var(--ink);margin-bottom:0.8rem;">U.S. Wireless Market Share</div>
+      <div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:1rem;margin-bottom:1rem;height:180px;box-shadow:0 3px 10px rgba(0,0,0,0.06);">
+        <canvas id="oligopolyChart"></canvas>
+      </div>
+      <div class="content-cards">
+        <div class="content-card">
+          <h3>The Defining Feature: Interdependence</h3>
+          <p>When Delta drops fares, United and American match within hours — sometimes minutes. Every pricing decision must account for how rivals will respond. Strategy and anticipation matter as much as the decision itself.</p>
+        </div>
+        <div class="content-card">
+          <h3>Collusion & Price Wars</h3>
+          <p>Because there are so few firms, they're tempted to secretly cooperate (<strong>collusion</strong>) to fix prices. When cooperation breaks down, the result is a brutal <strong>price war</strong>. Both collusion and price wars are destructive — which is why oligopolies are heavily regulated.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 7 — MONOPOLY ══ -->
+<div class="slide struct-slide" id="s7">
+  <div class="slide-inner">
+    <div class="struct-left" style="background:var(--red);">
+      <div class="struct-emoji">💧</div>
+      <div class="eyebrow" style="color:rgba(255,255,255,0.6);">Structure 4 of 4</div>
+      <div class="struct-name">Monopoly</div>
+      <div class="struct-anchor">Real-world anchors:<br>Local water utilities, electricity providers, patented pharmaceuticals, government postal services.</div>
+      <div class="struct-table">
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Sellers</div><div class="struct-val">ONE</div></div>
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Product</div><div class="struct-val">Unique, no substitutes</div></div>
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Barriers</div><div class="struct-val">Very high</div></div>
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Price</div><div class="struct-val">MAKER — full control</div></div>
+        <div class="struct-row" style="color:#fff;"><div class="struct-key">Key feature</div><div class="struct-val">Government regulation</div></div>
+      </div>
+    </div>
+    <div class="struct-right">
+      <div class="eyebrow" style="color:var(--red);">Monopoly</div>
+      <div class="slide-title" style="font-size:1.5rem;color:var(--ink);margin-bottom:1.2rem;">Types of Monopoly</div>
+      <div class="content-cards">
+        <div class="content-card">
+          <h3>🏗️ Natural Monopoly</h3>
+          <p>Infrastructure costs make one provider more efficient than multiple. Building a second water system alongside ClearFlow's makes no economic sense — so there's only one, and the government regulates its prices.</p>
+        </div>
+        <div class="content-card">
+          <h3>🔬 Technological / Patent Monopoly</h3>
+          <p>A patent blocks all competition for 20 years. Pharmaceutical companies can charge enormous prices for life-saving drugs during that window — with no legal alternatives available.</p>
+        </div>
+        <div class="content-card">
+          <h3>💡 Historical Example: Standard Oil</h3>
+          <p>John D. Rockefeller once controlled <strong>91% of U.S. oil refining</strong>. He used predatory pricing to drive competitors out, then raised prices. The Supreme Court broke it into 34 companies in 1911 — many still exist today as ExxonMobil, Chevron, and BP.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 8 — COMPARISON ══ -->
+<div class="slide" id="s8">
+  <div class="slide-inner">
+    <div>
+      <div class="eyebrow" style="color:var(--green);">Side-by-Side Review</div>
+      <div class="slide-title" style="font-size:clamp(1.5rem,2.5vw,2.2rem);color:#fff;">The Complete Comparison</div>
+    </div>
+    <div class="comp-table-wrap">
+      <table class="comp-table">
+        <thead>
+          <tr>
+            <th></th>
+            <th style="color:var(--green);">🌾 Perfect</th>
+            <th style="color:var(--amber);">🌮 Monopolistic</th>
+            <th style="color:var(--blue);">✈️ Oligopoly</th>
+            <th style="color:var(--red);">💧 Monopoly</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td># of Sellers</td><td>Many (thousands)</td><td>Many</td><td>Few (2–10)</td><td>ONE</td></tr>
+          <tr><td>Product Type</td><td>Identical (homogeneous)</td><td>Differentiated</td><td>Both possible</td><td>Unique, no substitutes</td></tr>
+          <tr><td>Entry Barriers</td><td>None / very low</td><td>Low</td><td>High</td><td>Very high</td></tr>
+          <tr><td>Price Control</td><td>None — Price Taker</td><td>Some</td><td>Significant</td><td>Full — Price Maker</td></tr>
+          <tr><td>Long-run Profit</td><td>Zero (normal profit)</td><td>Zero (normal profit)</td><td>Possible</td><td>Possible</td></tr>
+          <tr><td>Key Feature</td><td>Perfect competition</td><td>Product differentiation</td><td>Interdependence</td><td>Single seller</td></tr>
+          <tr><td>Real Example</td><td>Wheat, corn, soybeans</td><td>Restaurants, salons</td><td>Airlines, carriers</td><td>Utilities, patented drugs</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="comp-footer">→ Power shifts from consumers to producers as you move left to right across the spectrum.</div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 9 — WHO BENEFITS ══ -->
+<div class="slide" id="s9">
+  <div class="slide-inner">
+    <div class="s9-left">
+      <div class="eyebrow" style="color:var(--green);">Big Picture</div>
+      <div class="slide-title" style="font-size:clamp(1.5rem,2.5vw,2rem);color:var(--ink);margin-bottom:0.5rem;">Who Benefits?</div>
+      <div style="font-size:0.82rem;color:var(--ink3);margin-bottom:1rem;">Market structures determine who wins and who loses in the economy. (Illustrative — not a measured index)</div>
+      <div style="flex:1;min-height:0;position:relative;">
+        <canvas id="benefitChart"></canvas>
+      </div>
+    </div>
+    <div class="s9-right">
+      <div class="verdict-card" style="background:var(--green-lt);border-left-color:var(--green);">
+        <div class="verdict-title" style="color:var(--green);">🌾 Perfect Competition — Best for Consumers</div>
+        <div class="verdict-body">Prices as low as possible. No firm has power to overcharge. Maximum competition benefits buyers — though firms earn minimal profit and have little incentive to innovate.</div>
+      </div>
+      <div class="verdict-card" style="background:var(--amber-lt);border-left-color:var(--amber);">
+        <div class="verdict-title" style="color:var(--amber);">🌮 Monopolistic Competition — Good for Consumers</div>
+        <div class="verdict-body">Reasonable prices plus variety and choice. Firms differentiate to attract customers, driving quality and some innovation. Slight inefficiency from advertising costs.</div>
+      </div>
+      <div class="verdict-card" style="background:var(--blue-lt);border-left-color:var(--blue);">
+        <div class="verdict-title" style="color:var(--blue);">✈️ Oligopoly — Mixed Results</div>
+        <div class="verdict-body">Large firms can invest in innovation (smartphones, aircraft). But collusion risk is real, and consumers may face higher prices. Government regulation is critical.</div>
+      </div>
+      <div class="verdict-card" style="background:var(--red-lt);border-left-color:var(--red);">
+        <div class="verdict-title" style="color:var(--red);">💧 Monopoly — Worst for Consumers</div>
+        <div class="verdict-body">Higher prices, less output, little incentive to innovate. Consumers have zero alternatives. Without government regulation, monopolies cause serious harm.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 11 — THE OTHER SIDE: CONSUMER BENEFITS ══ -->
+<div class="slide" id="s11" style="background:var(--cream);">
+  <div class="slide-inner" style="flex-direction:column;padding:2rem 3.5rem 4.5rem;">
+    <div>
+      <div class="eyebrow" style="color:var(--blue);">The Full Picture</div>
+      <div class="slide-title" style="font-size:clamp(1.4rem,2.5vw,2rem);color:var(--ink);">Every Structure Can Benefit Consumers — It Depends How</div>
+      <div style="font-size:0.82rem;color:var(--ink3);margin-top:0.3rem;">The story isn't just "competition good, monopoly bad." Each structure delivers real value in different ways.</div>
+    </div>
+    <div class="s11-grid">
+
+      <div class="s11-card">
+        <div class="s11-card-header" style="background:var(--green);">🌾 Perfect Competition</div>
+        <div class="s11-card-body">
+          <div class="s11-benefit"><div class="s11-benefit-dot" style="background:var(--green);"></div><div><strong>Lowest possible prices</strong> — competition drives prices to cost, leaving no padding for profit.</div></div>
+          <div class="s11-benefit"><div class="s11-benefit-dot" style="background:var(--green);"></div><div><strong>Maximum efficiency</strong> — only the most efficient producers survive, reducing waste.</div></div>
+          <div class="s11-benefit"><div class="s11-benefit-dot" style="background:var(--green);"></div><div><strong>Abundant supply</strong> — low barriers mean many producers, so shortages are rare and brief.</div></div>
+          <div class="s11-example">Example: Commodity food markets keep grocery staples affordable for everyone.</div>
+        </div>
+      </div>
+
+      <div class="s11-card">
+        <div class="s11-card-header" style="background:var(--amber);">🌮 Monopolistic Competition</div>
+        <div class="s11-card-body">
+          <div class="s11-benefit"><div class="s11-benefit-dot" style="background:var(--amber);"></div><div><strong>Variety and choice</strong> — differentiation means consumers can find products that match their exact preferences.</div></div>
+          <div class="s11-benefit"><div class="s11-benefit-dot" style="background:var(--amber);"></div><div><strong>Quality-driven innovation</strong> — firms must keep improving to hold onto customers.</div></div>
+          <div class="s11-benefit"><div class="s11-benefit-dot" style="background:var(--amber);"></div><div><strong>Competitive pricing</strong> — close substitutes exist, keeping prices near competitive levels.</div></div>
+          <div class="s11-example">Example: The restaurant industry produces constant menu innovation and quality improvement.</div>
+        </div>
+      </div>
+
+      <div class="s11-card">
+        <div class="s11-card-header" style="background:var(--blue);">✈️ Oligopoly</div>
+        <div class="s11-card-body">
+          <div class="s11-benefit"><div class="s11-benefit-dot" style="background:var(--blue);"></div><div><strong>Massive R&D investment</strong> — large firms can fund research small competitors couldn't afford.</div></div>
+          <div class="s11-benefit"><div class="s11-benefit-dot" style="background:var(--blue);"></div><div><strong>Economies of scale</strong> — huge production volumes lower per-unit costs, benefiting buyers.</div></div>
+          <div class="s11-benefit"><div class="s11-benefit-dot" style="background:var(--blue);"></div><div><strong>Complex products</strong> — only large firms can build aircraft, develop semiconductors, or run global logistics.</div></div>
+          <div class="s11-example">Example: Apple, Samsung, and Google's rivalry produced the modern smartphone — a device that transformed daily life.</div>
+        </div>
+      </div>
+
+      <div class="s11-card">
+        <div class="s11-card-header" style="background:var(--red);">💧 Monopoly</div>
+        <div class="s11-card-body">
+          <div class="s11-benefit"><div class="s11-benefit-dot" style="background:var(--red);"></div><div><strong>Infrastructure efficiency</strong> — one water or electric system is cheaper to build and maintain than many competing ones.</div></div>
+          <div class="s11-benefit"><div class="s11-benefit-dot" style="background:var(--red);"></div><div><strong>Universal access</strong> — regulated utilities must serve all customers, including unprofitable rural areas.</div></div>
+          <div class="s11-benefit"><div class="s11-benefit-dot" style="background:var(--red);"></div><div><strong>Patent-driven breakthroughs</strong> — the promise of 20 years of monopoly profit motivates enormous investment in drug discovery.</div></div>
+          <div class="s11-example">Example: Without patent monopolies, few companies would invest billions developing new cancer treatments.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ SLIDES 12–21 — CLASS QUIZ ══ -->
+
+<div class="slide quiz-slide" id="sq1">
+  <div class="slide-inner" style="position:relative;">
+    <div class="quiz-q-num">1</div>
+    <div class="quiz-badge">📝 Class Quiz · Question 1 of 10</div>
+    <div class="quiz-question">A firm that must accept the market price and cannot influence it is called a ___</div>
+    <div class="quiz-options">
+      <div class="quiz-opt" id="sq1-a">Price maker</div>
+      <div class="quiz-opt" id="sq1-b">Price taker</div>
+      <div class="quiz-opt" id="sq1-c">Price setter</div>
+      <div class="quiz-opt" id="sq1-d">Market leader</div>
+    </div>
+    <button class="quiz-reveal-btn" onclick="revealQuiz('sq1','sq1-b',this)">Reveal Answer</button>
+    <div class="quiz-explanation" id="sq1-exp">In perfect competition, individual firms are too small to affect the market price. Thousands of identical sellers means any firm that charges more loses all its customers instantly.</div>
+  </div>
+</div>
+
+<div class="slide quiz-slide" id="sq2">
+  <div class="slide-inner" style="position:relative;">
+    <div class="quiz-q-num">2</div>
+    <div class="quiz-badge">📝 Class Quiz · Question 2 of 10</div>
+    <div class="quiz-question">Which market structure is defined by a small number of large firms where every decision one makes triggers a reaction from the others?</div>
+    <div class="quiz-options">
+      <div class="quiz-opt" id="sq2-a">Perfect Competition</div>
+      <div class="quiz-opt" id="sq2-b">Monopoly</div>
+      <div class="quiz-opt" id="sq2-c">Oligopoly</div>
+      <div class="quiz-opt" id="sq2-d">Monopolistic Competition</div>
+    </div>
+    <button class="quiz-reveal-btn" onclick="revealQuiz('sq2','sq2-c',this)">Reveal Answer</button>
+    <div class="quiz-explanation" id="sq2-exp">Interdependence is the defining feature of oligopoly. When Delta drops fares, United and American respond within hours. Firms must anticipate rivals' reactions before making any major decision.</div>
+  </div>
+</div>
+
+<div class="slide quiz-slide" id="sq3">
+  <div class="slide-inner" style="position:relative;">
+    <div class="quiz-q-num">3</div>
+    <div class="quiz-badge">📝 Class Quiz · Question 3 of 10</div>
+    <div class="quiz-question">In the long run, perfectly competitive firms earn ___ economic profit.</div>
+    <div class="quiz-options">
+      <div class="quiz-opt" id="sq3-a">Large positive profits</div>
+      <div class="quiz-opt" id="sq3-b">Moderate profits</div>
+      <div class="quiz-opt" id="sq3-c">Zero (normal profit)</div>
+      <div class="quiz-opt" id="sq3-d">Guaranteed losses</div>
+    </div>
+    <button class="quiz-reveal-btn" onclick="revealQuiz('sq3','sq3-c',this)">Reveal Answer</button>
+    <div class="quiz-explanation" id="sq3-exp">When profits appear, new firms enter, increasing supply and driving prices down until profit disappears. When losses occur, firms exit, reducing supply until prices recover. The market always self-corrects toward zero.</div>
+  </div>
+</div>
+
+<div class="slide quiz-slide" id="sq4">
+  <div class="slide-inner" style="position:relative;">
+    <div class="quiz-q-num">4</div>
+    <div class="quiz-badge">📝 Class Quiz · Question 4 of 10</div>
+    <div class="quiz-question">Cruz's Tacos spends heavily on advertising and a loyalty app even though nearby restaurants charge similar prices. This strategy is an example of ___</div>
+    <div class="quiz-options">
+      <div class="quiz-opt" id="sq4-a">Collusion</div>
+      <div class="quiz-opt" id="sq4-b">Non-price competition</div>
+      <div class="quiz-opt" id="sq4-c">Price discrimination</div>
+      <div class="quiz-opt" id="sq4-d">Predatory pricing</div>
+    </div>
+    <button class="quiz-reveal-btn" onclick="revealQuiz('sq4','sq4-b',this)">Reveal Answer</button>
+    <div class="quiz-explanation" id="sq4-exp">In monopolistic competition, firms can't rely on price alone. Non-price competition — branding, loyalty programs, atmosphere, quality — is how they build customer loyalty and justify slightly higher prices.</div>
+  </div>
+</div>
+
+<div class="slide quiz-slide" id="sq5">
+  <div class="slide-inner" style="position:relative;">
+    <div class="quiz-q-num">5</div>
+    <div class="quiz-badge">📝 Class Quiz · Question 5 of 10</div>
+    <div class="quiz-question">A natural monopoly exists when ___</div>
+    <div class="quiz-options">
+      <div class="quiz-opt" id="sq5-a">A government bans all competition by law</div>
+      <div class="quiz-opt" id="sq5-b">One company buys out all its competitors</div>
+      <div class="quiz-opt" id="sq5-c">Infrastructure costs make one provider more efficient than having multiple competitors</div>
+      <div class="quiz-opt" id="sq5-d">A patent prevents others from entering the market</div>
+    </div>
+    <button class="quiz-reveal-btn" onclick="revealQuiz('sq5','sq5-c',this)">Reveal Answer</button>
+    <div class="quiz-explanation" id="sq5-exp">Building a second set of water pipes alongside an existing system makes no economic sense — the duplication would cost far more than any benefit. This is why local utilities are natural monopolies: the infrastructure itself prevents practical competition.</div>
+  </div>
+</div>
+
+<div class="slide quiz-slide" id="sq6">
+  <div class="slide-inner" style="position:relative;">
+    <div class="quiz-q-num">6</div>
+    <div class="quiz-badge">📝 Class Quiz · Question 6 of 10</div>
+    <div class="quiz-question">High barriers to entry are a key feature of which market structure(s)?</div>
+    <div class="quiz-options">
+      <div class="quiz-opt" id="sq6-a">Perfect Competition only</div>
+      <div class="quiz-opt" id="sq6-b">Monopolistic Competition only</div>
+      <div class="quiz-opt" id="sq6-c">Oligopoly and Monopoly</div>
+      <div class="quiz-opt" id="sq6-d">All four structures equally</div>
+    </div>
+    <button class="quiz-reveal-btn" onclick="revealQuiz('sq6','sq6-c',this)">Reveal Answer</button>
+    <div class="quiz-explanation" id="sq6-exp">High barriers — capital costs, regulations, patents, brand dominance — are what allow oligopolies and monopolies to maintain power over time. Without barriers, new competitors would enter and erode their advantage.</div>
+  </div>
+</div>
+
+<div class="slide quiz-slide" id="sq7">
+  <div class="slide-inner" style="position:relative;">
+    <div class="quiz-q-num">7</div>
+    <div class="quiz-badge">📝 Class Quiz · Question 7 of 10</div>
+    <div class="quiz-question">Verizon, AT&T, and T-Mobile together control about 85% of the U.S. wireless market. When one drops prices, the others match almost immediately. This behavior is called ___</div>
+    <div class="quiz-options">
+      <div class="quiz-opt" id="sq7-a">Product differentiation</div>
+      <div class="quiz-opt" id="sq7-b">Interdependence</div>
+      <div class="quiz-opt" id="sq7-c">Long-run equilibrium</div>
+      <div class="quiz-opt" id="sq7-d">Antitrust enforcement</div>
+    </div>
+    <button class="quiz-reveal-btn" onclick="revealQuiz('sq7','sq7-b',this)">Reveal Answer</button>
+    <div class="quiz-explanation" id="sq7-exp">Interdependence means each firm's decisions are shaped by how rivals will respond. In oligopoly, no firm can act as if its competitors don't exist — every major move triggers a counter-move.</div>
+  </div>
+</div>
+
+<div class="slide quiz-slide" id="sq8">
+  <div class="slide-inner" style="position:relative;">
+    <div class="quiz-q-num">8</div>
+    <div class="quiz-badge">📝 Class Quiz · Question 8 of 10</div>
+    <div class="quiz-question">Which market structure generally produces the BEST outcomes for consumers in terms of price?</div>
+    <div class="quiz-options">
+      <div class="quiz-opt" id="sq8-a">Monopoly</div>
+      <div class="quiz-opt" id="sq8-b">Oligopoly</div>
+      <div class="quiz-opt" id="sq8-c">Monopolistic Competition</div>
+      <div class="quiz-opt" id="sq8-d">Perfect Competition</div>
+    </div>
+    <button class="quiz-reveal-btn" onclick="revealQuiz('sq8','sq8-d',this)">Reveal Answer</button>
+    <div class="quiz-explanation" id="sq8-exp">In perfect competition, price is driven down to the cost of production — firms can't charge more or they lose all customers. This is as cheap as it gets. The tradeoff is minimal innovation incentive.</div>
+  </div>
+</div>
+
+<div class="slide quiz-slide" id="sq9">
+  <div class="slide-inner" style="position:relative;">
+    <div class="quiz-q-num">9</div>
+    <div class="quiz-badge">📝 Class Quiz · Question 9 of 10</div>
+    <div class="quiz-question">OPEC is a group of oil-producing countries that coordinate their oil output and pricing decisions together. This is an example of a ___</div>
+    <div class="quiz-options">
+      <div class="quiz-opt" id="sq9-a">Natural monopoly</div>
+      <div class="quiz-opt" id="sq9-b">Price taker agreement</div>
+      <div class="quiz-opt" id="sq9-c">Cartel</div>
+      <div class="quiz-opt" id="sq9-d">Antitrust action</div>
+    </div>
+    <button class="quiz-reveal-btn" onclick="revealQuiz('sq9','sq9-c',this)">Reveal Answer</button>
+    <div class="quiz-explanation" id="sq9-exp">A cartel is a formal group of firms (or countries) that coordinate pricing and output to act like a monopoly. OPEC's members collectively control enough supply that their coordinated decisions move global oil prices. Cartels are illegal in the U.S. under antitrust law.</div>
+  </div>
+</div>
+
+<div class="slide quiz-slide" id="sq10">
+  <div class="slide-inner" style="position:relative;">
+    <div class="quiz-q-num">10</div>
+    <div class="quiz-badge">📝 Class Quiz · Question 10 of 10</div>
+    <div class="quiz-question">Even though monopolies are generally bad for consumers on price, they can benefit consumers by ___</div>
+    <div class="quiz-options">
+      <div class="quiz-opt" id="sq10-a">Eliminating all competition so prices stabilize</div>
+      <div class="quiz-opt" id="sq10-b">Funding large-scale R&D and infrastructure that smaller firms couldn't afford</div>
+      <div class="quiz-opt" id="sq10-c">Keeping barriers to entry very low</div>
+      <div class="quiz-opt" id="sq10-d">Guaranteeing zero economic profit for all firms</div>
+    </div>
+    <button class="quiz-reveal-btn" onclick="revealQuiz('sq10','sq10-b',this)">Reveal Answer</button>
+    <div class="quiz-explanation" id="sq10-exp">The promise of patent monopoly profits is what motivates pharmaceutical companies to invest billions in drug development. Without that incentive, many life-saving treatments would never get developed. Similarly, natural monopoly utilities can invest in infrastructure at a scale that multiple competing firms couldn't coordinate.</div>
+  </div>
+</div>
+
+<!-- ══ SLIDE 10 — TODAY'S ACTIVITY ══ -->
+<div class="slide" id="s10">
+  <div class="slide-inner">
+    <div class="s10-header">
+      <div>
+        <div class="s10-header-title">Today's Activity</div>
+        <div class="s10-header-sub">Market Structures Simulation — work through it at your own pace</div>
+      </div>
+      <div style="font-size:0.8rem;color:rgba(255,255,255,0.7);text-align:right;">
+        Total: <strong style="color:#fff;font-size:1rem;">110 pts</strong>
+      </div>
+    </div>
+    <div class="s10-body">
+      <div class="s10-steps">
+        <div class="s10-step">
+          <div class="s10-num" style="color:var(--green);">01</div>
+          <div class="s10-step-title">Read & Learn</div>
+          <div class="s10-step-body">Work through all four market structures with real-world examples and short answer questions (8 pts each).</div>
+        </div>
+        <div class="s10-step">
+          <div class="s10-num" style="color:var(--amber);">02</div>
+          <div class="s10-step-title">Scenario Sorter</div>
+          <div class="s10-step-body">Match 8 real-world businesses to the correct market structure. 5 pts each = 40 pts total.</div>
+        </div>
+        <div class="s10-step">
+          <div class="s10-num" style="color:var(--blue);">03</div>
+          <div class="s10-step-title">Choose Your Business</div>
+          <div class="s10-step-body">Pick one of four businesses — wheat farm, taco restaurant, airline, or water utility.</div>
+        </div>
+        <div class="s10-step">
+          <div class="s10-num" style="color:var(--blue);">04</div>
+          <div class="s10-step-title">Run Your Business</div>
+          <div class="s10-step-body">Make 7 real strategic decisions. See the consequences play out. Then write a reflection (10 pts).</div>
+        </div>
+        <div class="s10-step">
+          <div class="s10-num" style="color:var(--red);">05</div>
+          <div class="s10-step-title">Summary Quiz</div>
+          <div class="s10-step-body">10 questions covering all four structures. 2 pts each = 20 pts. You may use the glossary and comparison table.</div>
+        </div>
+      </div>
+      <div class="s10-footer">
+        Use ← → arrow keys or click the dots below to navigate this presentation &nbsp;·&nbsp; Open the simulation link in Google Classroom to begin
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /deck -->
+
+<!-- ── NAVIGATION ── -->
+<div id="nav">
+  <button onclick="prevSlide()" title="Previous (←)">&#8592;</button>
+  <div class="dot-row" id="dots"></div>
+  <span id="slide-counter">1 / 21</span>
+  <button onclick="nextSlide()" title="Next (→)">&#8594;</button>
+</div>
+
+<script>
+const slides = document.querySelectorAll('.slide');
+const total = slides.length;
+let current = 0;
+let chartsBuilt = false;
+
+// Build dots
+const dotRow = document.getElementById('dots');
+slides.forEach((_, i) => {
+  const d = document.createElement('div');
+  d.className = 'dot' + (i === 0 ? ' active' : '');
+  d.onclick = () => goTo(i);
+  dotRow.appendChild(d);
+});
+
+function updateNav() {
+  document.getElementById('slide-counter').textContent = `${current + 1} / ${total}`;
+  document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === current));
+}
+
+function goTo(n) {
+  if (n === current) return;
+  slides[current].classList.remove('active');
+  current = n;
+  slides[current].classList.add('active');
+  updateNav();
+  if (!chartsBuilt && (current === 5 || current === 8)) {
+    buildCharts();
+    chartsBuilt = true;
+  }
+}
+
+function revealQuiz(slideId, correctId, btn) {
+  document.getElementById(correctId).classList.add('correct');
+  btn.disabled = true;
+  btn.textContent = '✓ Revealed';
+  const exp = document.getElementById(slideId + '-exp');
+  if (exp) exp.classList.add('visible');
+}
+
+function nextSlide() { goTo(Math.min(current + 1, total - 1)); }
+function prevSlide() { goTo(Math.max(current - 1, 0)); }
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+  if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp'   || e.key === 'PageUp')                   { e.preventDefault(); prevSlide(); }
+});
+
+// Touch/swipe support
+let touchStartX = 0;
+document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; });
+document.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  if (Math.abs(dx) > 50) { dx < 0 ? nextSlide() : prevSlide(); }
+});
+
+function buildCharts() {
+  // Oligopoly chart
+  const ctx1 = document.getElementById('oligopolyChart');
+  if (ctx1) {
+    new Chart(ctx1, {
+      type: 'bar',
+      data: {
+        labels: ['Verizon', 'AT&T', 'T-Mobile', 'All Others'],
+        datasets: [{
+          data: [30, 27, 28, 15],
+          backgroundColor: ['#1D5FA8', '#2470c0', '#1550A0', '#9A8F84'],
+          borderRadius: 4, borderSkipped: false
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false },
+          datalabels: { display: false },
+          tooltip: { callbacks: { label: c => c.raw + '%' } }
+        },
+        scales: {
+          y: { ticks: { color: '#9A8F84', callback: v => v + '%' }, grid: { color: '#E2DDD4' }, max: 40 },
+          x: { ticks: { color: '#5A524A' }, grid: { display: false } }
+        }
+      }
+    });
+  }
+
+  // Who benefits chart
+  const ctx2 = document.getElementById('benefitChart');
+  if (ctx2) {
+    new Chart(ctx2, {
+      type: 'bar',
+      data: {
+        labels: ['Perfect Competition', 'Monopolistic Comp.', 'Oligopoly', 'Monopoly'],
+        datasets: [{
+          label: 'Consumer Benefit',
+          data: [95, 72, 48, 18],
+          backgroundColor: ['#2D6A4F', '#C17B2A', '#1D5FA8', '#C0392B'],
+          borderRadius: 4, borderSkipped: false
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false },
+          tooltip: { callbacks: { label: c => 'Score: ' + c.raw } }
+        },
+        scales: {
+          x: { max: 100, ticks: { color: '#9A8F84' }, grid: { color: '#E2DDD4' } },
+          y: { ticks: { color: '#5A524A', font: { size: 11 } }, grid: { display: false } }
+        }
+      }
+    });
+  }
+}
+
+// Build charts immediately if starting on those slides (unlikely but safe)
+if (current === 5 || current === 8) { buildCharts(); chartsBuilt = true; }
+</script>
+</body>
+</html>
